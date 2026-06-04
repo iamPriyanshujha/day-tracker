@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DayCraft Challenge Journal</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+              journal: ["Caveat", "cursive"],
+            }
+          }
+        }
+      }
+    </script>
+
+    <style>
+      body {
+        background-color: #fcfbf7;
+        color: #1e293b;
+        font-family: 'Inter', sans-serif;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.15);
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(0, 0, 0, 0.25);
+      }
+      .text-shadow-md {
+        text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.5);
+      }
+    </style>
+
+    <!-- React 18 & ReactDOM 18 -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel Standalone compiler -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+      // Unsplash Fallbacks for beautiful visual imagery
+      const fallbackBanner = "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&q=80&w=1200";
+      const fallbackPoster = "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=600";
+      const fallbackRunner = "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&q=80&w=600";
+      const fallbackSprout = "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&q=80&w=600";
+
+      // Native React SVG Icons consolidated to prevent duplication
+      const Icon = ({ name, className = "w-4 h-4", fill = false }) => {
+        const svgProps = {
+          className,
+          fill: fill ? "currentColor" : "none",
+          stroke: "currentColor",
+          strokeWidth: "2",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          viewBox: "0 0 24 24"
+        };
+        switch (name) {
+          case "check":
+            return <svg {...svgProps} strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>;
+          case "plus":
+            return <svg {...svgProps}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
+          case "trash":
+            return <svg {...svgProps}><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>;
+          case "flame":
+            return <svg {...svgProps} fill={fill ? "currentColor" : "none"}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></svg>;
+          case "sparkles":
+            return <svg {...svgProps}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" /></svg>;
+          case "droplet":
+            return <svg {...svgProps} fill={fill ? "currentColor" : "none"}><path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-13-7-13S5 10.7 5 15a7 7 0 0 0 7 7z" /></svg>;
+          case "refresh":
+            return <svg {...svgProps}><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>;
+          case "moon":
+            return <svg {...svgProps} fill={fill ? "currentColor" : "none"}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>;
+          case "calendar":
+            return <svg {...svgProps}><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>;
+          case "play":
+            return <svg {...svgProps} fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>;
+          case "pause":
+            return <svg {...svgProps} fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>;
+          case "chevronLeft":
+            return <svg {...svgProps}><polyline points="15 18 9 12 15 6" /></svg>;
+          case "chevronRight":
+            return <svg {...svgProps}><polyline points="9 18 15 12 9 6" /></svg>;
+          case "award":
+            return <svg {...svgProps}><circle cx="12" cy="8" r="7" /><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" /></svg>;
+          case "book":
+            return <svg {...svgProps}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /><line x1="10" y1="6" x2="10" y2="12" /></svg>;
+          case "checkCircle":
+            return <svg {...svgProps}><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" /><path d="m9 12 2 2 4-4" /></svg>;
+          case "info":
+            return <svg {...svgProps}><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>;
+          default:
+            return null;
+        }
+      };
+
+      // Configuration Templates
+      const DEFAULT_PLAN_TEMPLATES = [
+        "Wake up 6am",
+        "Gratitude Affirmations",
+        "DSA Practice",
+        "Dev Revision",
+        "Household chores",
+        "Hobby building",
+        "Hustling for Internships",
+        "Instapost",
+        "Plan next day, Sleep by 11pm"
+      ];
+
+      const DEFAULT_HEALTH_HABITS = [
+        { id: "steps_10k", label: "10k steps", completed: false },
+        { id: "water_3l", label: "3L water", completed: false },
+        { id: "exercise_30m", label: "30 min exercise", completed: false },
+        { id: "meditation_10m", label: "10 min meditation", completed: false },
+        { id: "no_junk", label: "No junk", completed: false },
+        { id: "skincare", label: "Skincare", completed: false },
+        { id: "haircare", label: "Haircare", completed: false }
+      ];
+
+      const DEFAULT_DETOX_HABITS = [
+        { id: "morning_hour", label: "Morning hour screen-free", completed: false },
+        { id: "mindful_scrolling", label: "Mindful scroll limits (max 30m social)", completed: false },
+        { id: "dsa_practice", label: "DSA Practice session", completed: false },
+        { id: "digital_marketing", label: "Digital Marketing reading", completed: false }
+      ];
+
+      const DEFAULT_NIGHT_ROUTINE = [
+        { id: "plan_next_day", label: "Plan next day in advance", completed: false }
+      ];
+
+      const MOTIVATIONAL_QUOTES = [
+        { text: "Obsession > Discipline > Motivation", author: "Your Challenge Journal" },
+        { text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", author: "Aristotle" },
+        { text: "The secret of your future is hidden in your daily routine.", author: "Mike Murdock" },
+        { text: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln" },
+        { text: "With self-discipline, almost anything is possible.", author: "Theodore Roosevelt" },
+        { text: "It is not that we have a short time to live, but that we waste a lot of it.", author: "Seneca" },
+        { text: "Small daily improvements over time lead to stunning results.", author: "Robin Sharma" },
+        { text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear" }
+      ];
+
+      const MOODS_LIST = [
+        { name: "Energized", emoji: "⚡", color: "bg-amber-100 text-amber-800 border-amber-300" },
+        { name: "Happy", emoji: "😊", color: "bg-emerald-100 text-emerald-800 border-emerald-300" },
+        { name: "Neutral", emoji: "😐", color: "bg-blue-100 text-blue-800 border-blue-350" },
+        { name: "Tired", emoji: "😴", color: "bg-indigo-100 text-indigo-850 border-indigo-300" },
+        { name: "Stressed", emoji: "🤯", color: "bg-rose-100 text-rose-800 border-rose-300" }
+      ];
+
+      function generateHistoryData(startDateStr) {
+        const history = {};
+        const startDate = new Date(startDateStr);
+        for (let i = 0; i < 30; i++) {
+          const recordDate = new Date(startDate);
+          recordDate.setDate(startDate.getDate() + i);
+          const dateStr = recordDate.toISOString().split("T")[0];
+          const dayNumber = i + 1;
+
+          history[dateStr] = {
+            date: dateStr,
+            dayNumber,
+            todaysPlan: DEFAULT_PLAN_TEMPLATES.map((name, idx) => ({
+              id: `p-${dayNumber}-${idx}`,
+              name,
+              completed: false
+            })),
+            health: DEFAULT_HEALTH_HABITS.map(h => ({ ...h, completed: false })),
+            digitalDetox: DEFAULT_DETOX_HABITS.map(h => ({ ...h, completed: false })),
+            nightRoutine: DEFAULT_NIGHT_ROUTINE.map(h => ({ ...h, completed: false })),
+            remark: "",
+            focusIntention: "",
+            mood: ""
+          };
+        }
+        return history;
+      }
+
+      function App() {
+        const todayStr = "2026-06-03";
+        const [records, setRecords] = useState({});
+        const [selectedDate, setSelectedDate] = useState(todayStr);
+        const [newTaskInput, setNewTaskInput] = useState("");
+        const [newHealthInput, setNewHealthInput] = useState("");
+        const [newDetoxInput, setNewDetoxInput] = useState("");
+        const [newNightInput, setNewNightInput] = useState("");
+        const [activeQuoteIdx, setActiveQuoteIdx] = useState(0);
+        const [currentTime, setCurrentTime] = useState(new Date());
+        const [isSavingRecord, setIsSavingRecord] = useState(false);
+        const [showSavedToast, setShowSavedToast] = useState(false);
+        const [isMobile, setIsMobile] = useState(false);
+
+        // Sound generators
+        const [ambientActive, setAmbientActive] = useState("none");
+        const [ambientTime, setAmbientTime] = useState(0);
+        const [synthAudioContext, setSynthAudioContext] = useState(null);
+        const [synthNodes, setSynthNodes] = useState([]);
+
+        // Focus stopwatch state
+        const [timerSeconds, setTimerSeconds] = useState(1500);
+        const [isTimerRunning, setIsTimerRunning] = useState(false);
+        const [timerType, setTimerType] = useState("dsa");
+
+        // Weather state
+        const [weatherCity, setWeatherCity] = useState("Dublin");
+        const [weatherTemp, setWeatherTemp] = useState(17);
+        const [weatherCondition, setWeatherCondition] = useState("Soft Rain");
+        const [weatherHumidity, setWeatherHumidity] = useState(84);
+        const [weatherWind, setWeatherWind] = useState(12);
+
+        const [waterCups, setWaterCups] = useState(5);
+
+        // Live Clock ticking
+        useEffect(() => {
+          const tid = setInterval(() => setCurrentTime(new Date()), 1000);
+          return () => clearInterval(tid);
+        }, []);
+
+        // Resize check
+        useEffect(() => {
+          const checkSize = () => setIsMobile(window.innerWidth < 1024);
+          checkSize();
+          window.addEventListener("resize", checkSize);
+          return () => window.removeEventListener("resize", checkSize);
+        }, []);
+
+        // Soundscape clock
+        useEffect(() => {
+          let interval = null;
+          if (ambientActive !== "none") {
+            setAmbientTime(0);
+            interval = setInterval(() => {
+              setAmbientTime(p => p + 1);
+            }, 1000);
+          } else {
+            setAmbientTime(0);
+          }
+          return () => { if (interval) clearInterval(interval); };
+        }, [ambientActive]);
+
+        // Stopwatch clock
+        useEffect(() => {
+          let interval = null;
+          if (isTimerRunning && timerSeconds > 0) {
+            interval = setInterval(() => {
+              setTimerSeconds(s => s - 1);
+            }, 1000);
+          } else if (timerSeconds === 0) {
+            setIsTimerRunning(false);
+            if (timerType === "dsa") {
+              markHabitCompleted("digitalDetox", "dsa_practice", true);
+            } else if (timerType === "meditation") {
+              markHabitCompleted("health", "meditation_10m", true);
+            }
+            alert("🎉 Outstanding focus! Daily Stopwatch focus session completed.");
+            setTimerSeconds(1500);
+          }
+          return () => { if (interval) clearInterval(interval); };
+        }, [isTimerRunning, timerSeconds]);
+
+        // Data initialization
+        useEffect(() => {
+          const saved = localStorage.getItem("daycraft_challenge_records");
+          let parsedData = null;
+          if (saved) {
+            try { parsedData = JSON.parse(saved); } catch(e) {}
+          }
+
+          if (parsedData && Object.keys(parsedData).length > 0) {
+            // cron self-healing migration
+            const keys = Object.keys(parsedData).sort();
+            keys.forEach((k, i) => {
+              parsedData[k].dayNumber = i + 1;
+            });
+            if (!parsedData[todayStr]) {
+              const lastKey = keys[keys.length - 1];
+              const lastDay = parsedData[lastKey]?.dayNumber ?? 1;
+              parsedData[todayStr] = {
+                date: todayStr,
+                dayNumber: Math.min(30, lastDay + 1),
+                todaysPlan: DEFAULT_PLAN_TEMPLATES.map((n, i) => ({ id: `p-t-${i}`, name: n, completed: false })),
+                health: DEFAULT_HEALTH_HABITS.map(h => ({ ...h })),
+                digitalDetox: DEFAULT_DETOX_HABITS.map(d => ({ ...d })),
+                nightRoutine: DEFAULT_NIGHT_ROUTINE.map(n => ({ ...n })),
+                remark: "", focusIntention: "", mood: ""
+              };
+            }
+            setRecords(parsedData);
+          } else {
+            const seed = generateHistoryData(todayStr);
+            setRecords(seed);
+            localStorage.setItem("daycraft_challenge_records", JSON.stringify(seed));
+          }
+
+          const savedWater = localStorage.getItem(`daycraft_water_${selectedDate}`);
+          setWaterCups(savedWater ? Number(savedWater) : 0);
+        }, []);
+
+        useEffect(() => {
+          const savedWater = localStorage.getItem(`daycraft_water_${selectedDate}`);
+          setWaterCups(savedWater ? Number(savedWater) : 0);
+        }, [selectedDate]);
+
+        // Synthesize Sounds (Compact Version of Custom Ambient Nodes)
+        const startAmbient = (type) => {
+          try {
+            stopAmbient();
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            setSynthAudioContext(ctx);
+            const nodes = [];
+
+            if (type === "rain") {
+              window._rainActive = true;
+              const bufSize = ctx.sampleRate * 2.0;
+              const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+              const data = buffer.getChannelData(0);
+              for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+              const src = ctx.createBufferSource();
+              src.buffer = buffer;
+              src.loop = true;
+
+              const hp = ctx.createBiquadFilter();
+              hp.type = "highpass";
+              hp.frequency.setValueAtTime(900, ctx.currentTime);
+
+              const bp = ctx.createBiquadFilter();
+              bp.type = "bandpass";
+              bp.frequency.setValueAtTime(2200, ctx.currentTime);
+              bp.Q.setValueAtTime(1.0, ctx.currentTime);
+
+              const gain = ctx.createGain();
+              gain.gain.setValueAtTime(0.12, ctx.currentTime);
+
+              src.connect(hp);
+              hp.connect(bp);
+              bp.connect(gain);
+              gain.connect(ctx.destination);
+              src.start();
+              nodes.push(src, hp, bp, gain);
+
+              // Liquid splip-plops
+              const playPlop = () => {
+                if (ctx.state === "closed" || !window._rainActive) return;
+                const osc = ctx.createOscillator();
+                const dGain = ctx.createGain();
+                osc.type = "sine";
+                const pitch = 1400 + Math.random() * 600;
+                osc.frequency.setValueAtTime(pitch, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(pitch * 0.4, ctx.currentTime + 0.05);
+
+                dGain.gain.setValueAtTime(0, ctx.currentTime);
+                dGain.gain.linearRampToValueAtTime(0.012, ctx.currentTime + 0.005);
+                dGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.1);
+
+                osc.connect(dGain);
+                dGain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+
+                const next = 100 + Math.random() * 150;
+                window._plopId = setTimeout(playPlop, next);
+              };
+              playPlop();
+            } else if (type === "birds") {
+              window._birdsActive = true;
+              const playChirp = () => {
+                if (ctx.state === "closed" || !window._birdsActive) return;
+                const osc = ctx.createOscillator();
+                const bGain = ctx.createGain();
+                osc.type = "sine";
+                const base = 2500 + Math.random() * 1000;
+                osc.frequency.setValueAtTime(base, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(base + 500, ctx.currentTime + 0.05);
+                osc.frequency.linearRampToValueAtTime(base - 300, ctx.currentTime + 0.12);
+
+                bGain.gain.setValueAtTime(0, ctx.currentTime);
+                bGain.gain.linearRampToValueAtTime(0.012, ctx.currentTime + 0.01);
+                bGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
+
+                osc.connect(bGain);
+                bGain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.16);
+
+                const next = 1800 + Math.random() * 2200;
+                window._chirpId = setTimeout(playChirp, next);
+              };
+              playChirp();
+            } else if (type === "alpha") {
+              // Binaural Focus Beats (360Hz L, 370Hz R) + Pink Water Stream
+              window._alphaActive = true;
+              const oscL = ctx.createOscillator();
+              const oscR = ctx.createOscillator();
+              const gainL = ctx.createGain();
+              const gainR = ctx.createGain();
+              const merger = ctx.createChannelMerger(2);
+
+              oscL.type = "sine";
+              oscL.frequency.setValueAtTime(360, ctx.currentTime);
+              oscR.type = "sine";
+              oscR.frequency.setValueAtTime(368, ctx.currentTime);
+
+              gainL.gain.setValueAtTime(0.08, ctx.currentTime);
+              gainR.gain.setValueAtTime(0.08, ctx.currentTime);
+
+              oscL.connect(gainL);
+              oscR.connect(gainR);
+              gainL.connect(merger, 0, 0);
+              gainR.connect(merger, 0, 1);
+
+              const trackGain = ctx.createGain();
+              trackGain.gain.setValueAtTime(0.18, ctx.currentTime);
+
+              merger.connect(trackGain);
+              trackGain.connect(ctx.destination);
+
+              oscL.start();
+              oscR.start();
+              nodes.push(oscL, oscR, gainL, gainR, merger, trackGain);
+            }
+
+            setSynthNodes(nodes);
+            setAmbientActive(type);
+          } catch(e) { console.warn(e); }
+        };
+
+        const stopAmbient = () => {
+          window._rainActive = false;
+          window._birdsActive = false;
+          window._alphaActive = false;
+          if (window._plopId) clearTimeout(window._plopId);
+          if (window._chirpId) clearTimeout(window._chirpId);
+
+          synthNodes.forEach(n => {
+            try { n.stop(); } catch(e) {}
+            try { n.disconnect(); } catch(e) {}
+          });
+          if (synthAudioContext) {
+            try { synthAudioContext.close(); } catch(e) {}
+          }
+          setSynthNodes([]);
+          setSynthAudioContext(null);
+          setAmbientActive("none");
+        };
+
+        // Weather climate sync
+        const handleRandomizeWeather = () => {
+          const list = [
+            { cond: "Crisp Pure Air", t: 15, h: 42, w: 16 },
+            { cond: "Golden Sunshine", t: 23, h: 52, w: 8 },
+            { cond: "Tranquil Clouds", t: 18, h: 65, w: 10 },
+            { cond: "Soft Rain", t: 16, h: 86, w: 14 }
+          ];
+          const picked = list[Math.floor(Math.random() * list.length)];
+          setWeatherCondition(picked.cond);
+          setWeatherTemp(picked.t);
+          setWeatherHumidity(picked.h);
+          setWeatherWind(picked.w);
+        };
+
+        // DB Operations
+        const saveRecords = (updated) => {
+          setRecords(updated);
+          localStorage.setItem("daycraft_challenge_records", JSON.stringify(updated));
+        };
+
+        const currentRecord = useMemo(() => {
+          return records[selectedDate] || {
+            date: selectedDate, dayNumber: 1, todaysPlan: [], health: [], digitalDetox: [], nightRoutine: [], remark: "", focusIntention: "", mood: ""
+          };
+        }, [records, selectedDate]);
+
+        const getDayScore = (rec) => {
+          if (!rec) return 0;
+          const total = (rec.todaysPlan || []).length + (rec.health || []).length + (rec.digitalDetox || []).length + (rec.nightRoutine || []).length;
+          if (total === 0) return 0;
+
+          const checked = 
+            (rec.todaysPlan || []).filter(t => t.completed).length +
+            (rec.health || []).filter(h => h.completed).length +
+            (rec.digitalDetox || []).filter(d => d.completed).length +
+            (rec.nightRoutine || []).filter(n => n.completed).length;
+
+          return Math.round((checked / total) * 100);
+        };
+
+        const statistics = useMemo(() => {
+          const keys = Object.keys(records).sort();
+          if (keys.length === 0) return { currentStreak: 0, longestStreak: 0, totalCompletedDays: 0, totalTaskCompletionRate: 0 };
+
+          let maxStreak = 0;
+          let tempStreak = 0;
+          let completedCount = 0;
+          let totalScore = 0;
+
+          const histKeys = keys.filter(k => k <= todayStr);
+          histKeys.forEach(k => {
+            const score = getDayScore(records[k]);
+            const isDone = score >= 65;
+            totalScore += score;
+            if (isDone) completedCount++;
+          });
+
+          // Streaks counting
+          let subStreak = 0;
+          histKeys.forEach(k => {
+            const isDone = getDayScore(records[k]) >= 65;
+            if (isDone) {
+              subStreak++;
+              if (subStreak > maxStreak) maxStreak = subStreak;
+            } else {
+              subStreak = 0;
+            }
+          });
+
+          // Current streak counting backward from today
+          let streakCount = 0;
+          let dateRunner = new Date(todayStr);
+          while (true) {
+            const dstr = dateRunner.toISOString().split("T")[0];
+            const rec = records[dstr];
+            if (rec && getDayScore(rec) >= 65) {
+              streakCount++;
+              dateRunner.setDate(dateRunner.getDate() - 1);
+            } else {
+              break;
+            }
+          }
+
+          return {
+            currentStreak: streakCount,
+            longestStreak: Math.max(maxStreak, streakCount),
+            totalCompletedDays: completedCount,
+            totalTaskCompletionRate: histKeys.length ? Math.round(totalScore / histKeys.length) : 0
+          };
+        }, [records]);
+
+        const selectedDayScore = useMemo(() => getDayScore(currentRecord), [currentRecord]);
+
+        const handlePrevDay = () => {
+          const sorted = Object.keys(records).sort();
+          const idx = sorted.indexOf(selectedDate);
+          if (idx > 0) setSelectedDate(sorted[idx - 1]);
+        };
+
+        const handleNextDay = () => {
+          const sorted = Object.keys(records).sort();
+          const idx = sorted.indexOf(selectedDate);
+          if (idx < sorted.length - 1) setSelectedDate(sorted[idx + 1]);
+        };
+
+        const togglePlanTask = (id) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          const list = r.todaysPlan.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+          saveRecords({ ...records, [selectedDate]: { ...r, todaysPlan: list } });
+        };
+
+        const handleAddTask = (e) => {
+          e.preventDefault();
+          if (!newTaskInput.trim()) return;
+          const r = records[selectedDate];
+          if (!r) return;
+          const custom = { id: `custom-${Date.now()}`, name: newTaskInput.trim(), completed: false };
+          saveRecords({ ...records, [selectedDate]: { ...r, todaysPlan: [...r.todaysPlan, custom] } });
+          setNewTaskInput("");
+        };
+
+        const handleDeleteTask = (id) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, todaysPlan: r.todaysPlan.filter(t => t.id !== id) } });
+        };
+
+        const handleAddHealthHabit = (e) => {
+          e.preventDefault();
+          if (!newHealthInput.trim()) return;
+          const r = records[selectedDate];
+          if (!r) return;
+          const custom = { id: `h-${Date.now()}`, label: newHealthInput.trim(), completed: false };
+          saveRecords({ ...records, [selectedDate]: { ...r, health: [...r.health, custom] } });
+          setNewHealthInput("");
+        };
+
+        const handleDeleteHealthHabit = (id) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, health: r.health.filter(h => h.id !== id) } });
+        };
+
+        const handleAddDetoxHabit = (e) => {
+          e.preventDefault();
+          if (!newDetoxInput.trim()) return;
+          const r = records[selectedDate];
+          if (!r) return;
+          const custom = { id: `dx-${Date.now()}`, label: newDetoxInput.trim(), completed: false };
+          saveRecords({ ...records, [selectedDate]: { ...r, digitalDetox: [...r.digitalDetox, custom] } });
+          setNewDetoxInput("");
+        };
+
+        const handleDeleteDetoxHabit = (id) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, digitalDetox: r.digitalDetox.filter(d => d.id !== id) } });
+        };
+
+        const handleAddNightHabit = (e) => {
+          e.preventDefault();
+          if (!newNightInput.trim()) return;
+          const r = records[selectedDate];
+          if (!r) return;
+          const custom = { id: `n-${Date.now()}`, label: newNightInput.trim(), completed: false };
+          saveRecords({ ...records, [selectedDate]: { ...r, nightRoutine: [...r.nightRoutine, custom] } });
+          setNewNightInput("");
+        };
+
+        const handleDeleteNightHabit = (id) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, nightRoutine: r.nightRoutine.filter(n => n.id !== id) } });
+        };
+
+        const markHabitCompleted = (category, id, forcedState) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          const list = r[category].map(h => h.id === id ? { ...h, completed: forcedState !== undefined ? forcedState : !h.completed } : h);
+          saveRecords({ ...records, [selectedDate]: { ...r, [category]: list } });
+        };
+
+        const handleUpdateRemark = (text) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, remark: text } });
+        };
+
+        const handleUpdateFocusIntention = (text) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, focusIntention: text } });
+        };
+
+        const handleUpdateMood = (name) => {
+          const r = records[selectedDate];
+          if (!r) return;
+          saveRecords({ ...records, [selectedDate]: { ...r, mood: name } });
+        };
+
+        const handleUpdateWaterCups = (val) => {
+          const cups = Math.max(0, Math.min(8, val));
+          setWaterCups(cups);
+          localStorage.setItem(`daycraft_water_${selectedDate}`, String(cups));
+          if (cups >= 6) {
+            markHabitCompleted("health", "water_3l", true);
+          } else {
+            markHabitCompleted("health", "water_3l", false);
+          }
+        };
+
+        const handleWipeAndReset = () => {
+          if (confirm("Are you sure you want to completely wipe your challenge records history and start a fresh Day 1?")) {
+            const seed = generateHistoryData(todayStr);
+            setRecords(seed);
+            setSelectedDate(todayStr);
+            localStorage.setItem("daycraft_challenge_records", JSON.stringify(seed));
+          }
+        };
+
+        const handleReSeedDemo = () => {
+          if (confirm("This will overwrite your current logs with the 1-month demo history so you can review analytics immediately. Proceed?")) {
+            const seed = generateHistoryData(todayStr);
+            // seed completed days for visualization feedback
+            Object.keys(seed).sort().forEach((k, idx) => {
+              if (idx < 15) {
+                seed[k].mood = MOODS_LIST[idx % MOODS_LIST.length].name;
+                seed[k].todaysPlan.forEach(t => t.completed = Math.random() > 0.3);
+                seed[k].health.forEach(h => h.completed = Math.random() > 0.2);
+                seed[k].digitalDetox.forEach(d => d.completed = Math.random() > 0.4);
+                seed[k].nightRoutine.forEach(n => n.completed = Math.random() > 0.25);
+                seed[k].remark = "Completed a month's highly productive day craft discipline routines!";
+              }
+            });
+            setRecords(seed);
+            setSelectedDate(todayStr);
+            localStorage.setItem("daycraft_challenge_records", JSON.stringify(seed));
+          }
+        };
+
+        const handleForceSave = () => {
+          setIsSavingRecord(true);
+          localStorage.setItem("daycraft_challenge_records", JSON.stringify(records));
+          setTimeout(() => {
+            setIsSavingRecord(false);
+            setShowSavedToast(true);
+            setTimeout(() => {
+              setShowSavedToast(false);
+            }, 3000);
+          }, 450);
+        };
+
+        const formatTimerTime = (total) => {
+          const mm = Math.floor(total / 60);
+          const ss = total % 60;
+          return `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
+        };
+
+        const render30DayGrid = () => (
+          <div className="bg-white p-6 rounded-2xl shadow-md border-2 border-[#EADFC9]/80 cursor-default" id="30-day-challenge-section">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 mb-4 gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800 font-serif flex items-center gap-2">
+                  <Icon name="calendar" className="w-5 h-5 text-indigo-600" />
+                  30-Day Grid Calendar Tracker
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Select a day square code to review historical entries and log new configurations.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs flex-wrap">
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 rounded bg-emerald-600 border" />
+                  <span className="text-slate-500">Perfect (&gt;=65%)</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 rounded bg-amber-500 border" />
+                  <span className="text-slate-500">Progressing (&lt;65%)</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-10 gap-3">
+              {Object.keys(records).sort().map((dstr) => {
+                const rec = records[dstr];
+                const dayNum = rec.dayNumber;
+                const score = getDayScore(rec);
+                const isDone = score >= 65;
+                const isActive = selectedDate === dstr;
+
+                return (
+                  <button
+                    key={dstr}
+                    onClick={() => setSelectedDate(dstr)}
+                    className={`relative aspect-square rounded-xl p-1 border flex flex-col justify-between transition-all hover:scale-105 ${
+                      isActive ? "ring-4 ring-indigo-600 border-indigo-700 scale-105 z-10" : ""
+                    } ${
+                      isDone 
+                        ? "bg-emerald-50 hover:bg-emerald-100/80 border-emerald-300 text-emerald-950" 
+                        : score > 0 
+                          ? "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950"
+                          : "bg-stone-50 hover:bg-stone-100/80 border-stone-200 text-stone-500"
+                    }`}
+                  >
+                    <span className="text-[10px] font-mono font-bold">{dayNum}/30</span>
+                    <span className="text-xs font-mono font-extrabold text-right w-full">{score}%</span>
+                    <div className="w-full flex justify-center py-0.5">
+                      <div className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-emerald-600" : score > 0 ? "bg-amber-500" : "bg-stone-300"}`} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex p-3 whitespace-nowrap overflow-x-auto text-xs bg-slate-50 border border-slate-100 rounded-lg gap-4 mt-4 text-slate-500 leading-tight">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded bg-amber-500 inline-block" />
+                <span>Water goal: drink cups to auto-complete water habit</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded bg-indigo-600 inline-block" />
+                <span>Daily stopwatch clock automatically clears focus targets</span>
+              </span>
+            </div>
+          </div>
+        );
+
+        return (
+          <div className="min-h-screen bg-[#F7F4EB] text-slate-800 selection:bg-amber-200 selection:text-amber-900 pb-16">
+            <div className="h-2.5 bg-gradient-to-r from-amber-700 via-yellow-600 to-amber-800 w-full shadow-sm" />
+
+            {/* Hero Header */}
+            <header className="max-w-7xl mx-auto px-4 pt-6 md:pt-8 pb-4">
+              <div className="relative rounded-2xl overflow-hidden bg-stone-900 shadow-xl border-4 border-amber-950 max-h-52 md:max-h-60 flex flex-col justify-end min-h-[170px]">
+                <div className="absolute inset-0">
+                  <img 
+                    src={fallbackBanner}
+                    onError={(e) => { e.currentTarget.src = fallbackBanner; }}
+                    className="w-full h-full object-cover opacity-80"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-900/40 to-stone-950/20" />
+                </div>
+
+                <div className="relative z-10 p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 mt-auto">
+                  <div>
+                    <div className="flex items-center gap-2 text-amber-400 font-mono text-xs tracking-wider uppercase mb-1 font-bold">
+                      <Icon name="sparkles" className="w-4 h-4 inline" />
+                      <span>30 Days Challenge Tracker</span>
+                    </div>
+                    <h1 className="text-3xl md:text-5xl font-bold font-journal tracking-wide text-white text-shadow-md">
+                      DayCraft Challenge
+                    </h1>
+                    <p className="text-gray-200 text-xs italic font-serif mt-1">
+                      "obsession &gt; Discipline &gt; Motivation"
+                    </p>
+                  </div>
+
+                  {/* Weather cabin view */}
+                  <div className="bg-stone-950/75 backdrop-blur-md rounded-xl p-3 border-2 border-amber-500/30 flex items-center gap-3 text-white max-w-xs shadow-lg self-start md:self-auto">
+                    <div className="text-2xl animate-bounce">
+                      {weatherCondition.includes("Rain") ? "🌧️" : weatherCondition.includes("Sunshine") ? "☀️" : "☁️"}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[9px] font-bold text-amber-300 uppercase font-mono tracking-widest">{weatherCity} Cabin</span>
+                        <button 
+                          onClick={handleRandomizeWeather} 
+                          className="text-[8px] bg-amber-500/25 text-amber-100 hover:bg-amber-500/45 rounded px-1.5 py-0.5 border border-amber-500/30 font-mono uppercase font-bold flex items-center gap-0.5"
+                        >
+                          <Icon name="refresh" className="w-1.5 h-1.5" />
+                          <span>Sync</span>
+                        </button>
+                      </div>
+                      <div className="text-[11px] text-gray-200 font-serif leading-none mt-1">
+                        <span className="text-sm font-bold text-white font-mono mr-1.5">{weatherTemp}°C</span>
+                        <span className="font-semibold">{weatherCondition}</span>
+                      </div>
+                      <div className="text-[9px] text-gray-300 font-mono mt-1">
+                        💧 {weatherHumidity}% humidity • 💨 {weatherWind} km/h
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap md:flex-col lg:flex-row gap-2 text-xs self-start md:self-auto">
+                    <button 
+                      onClick={handleReSeedDemo} 
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700/85 hover:bg-emerald-600 font-medium text-white transition-all shadow-md active:translate-y-0.5 border border-emerald-500/30"
+                    >
+                      <Icon name="refresh" className="w-3.5 h-3.5" />
+                      <span>Fill 1-Month History</span>
+                    </button>
+                    <button 
+                      onClick={handleWipeAndReset} 
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 font-medium text-amber-100 transition-all shadow-md active:translate-y-0.5 border border-stone-600/30"
+                    >
+                      <Icon name="trash" className="w-3.5 h-3.5" />
+                      <span>Reset Slate</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            {/* Status bar */}
+            <section className="max-w-7xl mx-auto px-4 mb-4">
+              <div className="bg-gradient-to-r from-stone-900 to-slate-900 text-stone-100 rounded-2xl p-5 shadow-lg border-2 border-[#EADFC9]/30 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4 flex-wrap">
+                  <span className="text-xs bg-red-650 font-mono text-white py-1 px-3 rounded-lg border border-red-500 flex items-center gap-1.5 font-bold tracking-widest animate-pulse">
+                    <span className="w-2 h-2 rounded-full bg-white inline-block" /> STATUS: LIVE
+                  </span>
+                  <div>
+                    <div className="text-base font-bold font-serif text-white tracking-wide">
+                      {currentTime.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+                    </div>
+                    <div className="text-xs text-stone-300 font-mono tracking-widest mt-0.5">
+                      ⏰ CURRENT TIME CLOCK: {currentTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "numeric", second: "numeric" })}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-mono font-semibold bg-[#263c52]/80 text-amber-400 px-3 py-1.5 rounded-lg border border-slate-700 shadow-inner">
+                    🎯 CHALLENGE INCEPTION: June 3, 2026 (DAY 1 STARTED)
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* Grid layout */}
+            <main className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-8 mt-4">
+              {/* Left sidebar - stats/water */}
+              <section className="lg:col-span-4 space-y-6">
+                
+                {/* Score gauge */}
+                <div className="bg-white rounded-2xl p-6 shadow-md border-2 border-[#EADFC9]/80 flex flex-col items-center text-center">
+                  <h2 className="text-base font-bold text-slate-800 font-serif mb-4 self-start">
+                    Selected Day Score (%)
+                  </h2>
+
+                  <div className="relative w-36 h-36 flex items-center justify-center">
+                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="40" stroke="#F3EFE3" strokeWidth="10" fill="transparent" />
+                      <circle 
+                        cx="50" cy="50" r="40" 
+                        stroke={selectedDayScore >= 65 ? "#059669" : "#D97706"}
+                        strokeWidth="10" fill="transparent" 
+                        strokeDasharray="251.2"
+                        strokeDashoffset={251.2 - (251.2 * selectedDayScore) / 100}
+                        strokeLinecap="round"
+                        style={{ transition: "stroke-dashoffset 0.6s ease" }}
+                      />
+                    </svg>
+                    <div className="absolute flex flex-col items-center">
+                      <span className="text-3xl font-extrabold font-mono text-slate-800">{selectedDayScore}%</span>
+                      <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest">{selectedDayScore >= 65 ? "Mastered" : "Progressing"}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-4 leading-relaxed">
+                    Log and check-off parameters to complete day routines. Currently reviewing challenge Day {currentRecord.dayNumber}.
+                  </p>
+                </div>
+
+                {/* Water intake tracker */}
+                <div className="bg-white rounded-2xl p-5 shadow-md border-2 border-[#EADFC9]/80 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-700 flex items-center gap-1.5 font-serif">
+                      <Icon name="droplet" className="w-4 h-4 text-blue-500" fill={true} />
+                      Water Intake Tracker (Target: 4L)
+                    </h3>
+                    <span className="text-xs font-mono font-semibold text-blue-600 bg-blue-50/70 px-2 py-0.5 rounded border border-blue-100">
+                      {waterCups * 500}ml / 4000ml
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-8 gap-2">
+                    {[...Array(8)].map((_, i) => (
+                      <button
+                        key={i}
+                        onClick={() => handleUpdateWaterCups(i + 1 === waterCups && i > 0 ? i : i + 1)}
+                        className={`h-10 rounded-lg flex items-center justify-center transition-all border ${
+                          i < waterCups 
+                            ? "bg-blue-500 hover:bg-blue-600 text-white border-blue-600 shadow-sm animate-pulse" 
+                            : "bg-slate-50 hover:bg-slate-100 text-slate-400 border-slate-200"
+                        }`}
+                      >
+                        <Icon name="droplet" className={`w-5 h-5 ${i < waterCups ? "text-blue-100" : ""}`} fill={i < waterCups} />
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-slate-500 leading-normal font-serif">
+                    💡 1 cup = 500ml. Unlock water health target by completing 6 glasses (+3L).
+                  </p>
+                </div>
+
+                {/* Mobile Grid */}
+                {isMobile && render30DayGrid()}
+
+                {/* Focus Stopwatch */}
+                <div className="bg-white rounded-2xl p-5 shadow-md border-2 border-[#EADFC9]/80 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-700 flex items-center gap-1.5 font-serif">
+                      <Icon name="book" className="w-4 h-4 text-amber-600" />
+                      Interactive Focus Stopwatch
+                    </h3>
+                    <div className="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-medium text-slate-600 border border-slate-200">
+                      <button onClick={() => { setTimerType("dsa"); setTimerSeconds(1500); setIsTimerRunning(false); }} className={`px-2 py-0.5 rounded-md ${timerType === "dsa" ? "bg-white shadow text-slate-800 font-bold" : ""}`}>
+                        DSA
+                      </button>
+                      <button onClick={() => { setTimerType("meditation"); setTimerSeconds(600); setIsTimerRunning(false); }} className={`px-2 py-0.5 rounded-md ${timerType === "meditation" ? "bg-white shadow text-slate-800 font-bold" : ""}`}>
+                        Meditate
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#0F172A] rounded-xl py-3.5 px-4 text-center border-2 border-slate-800">
+                    <div className="text-3xl font-mono font-bold tracking-widest text-[#22C55E]">
+                      {formatTimerTime(timerSeconds)}
+                    </div>
+                    <div className="text-[10px] text-slate-400 capitalize mt-1">
+                      Target: {timerType === "dsa" ? "DSA Practice (25m)" : "Zen Meditation (10m)"}
+                    </div>
+                    
+                    <div className="flex justify-center gap-2 mt-3">
+                      <button
+                        onClick={() => setIsTimerRunning(!isTimerRunning)}
+                        className="flex items-center gap-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-medium text-xs rounded-lg transition-all"
+                      >
+                        <Icon name={isTimerRunning ? "pause" : "play"} className="w-3.5 h-3.5" />
+                        <span>{isTimerRunning ? "Pause" : "Start"}</span>
+                      </button>
+                      <button
+                        onClick={() => { setIsTimerRunning(false); setTimerSeconds(timerType === "meditation" ? 600 : 1500); }}
+                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition-all border border-slate-700"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Ambient generator soundscapes */}
+                <div className="bg-white rounded-2xl p-5 shadow-md border-2 border-[#EADFC9]/80 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-700 flex items-center gap-1.5 font-serif">
+                      <Icon name="moon" className="w-4 h-4 text-indigo-500" />
+                      Mental Focus Soundscapes
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      onClick={() => ambientActive === "rain" ? stopAmbient() : startAmbient("rain")}
+                      className={`p-2 rounded-xl border transition-all flex flex-col items-center gap-1 text-center font-serif text-[11px] ${ambientActive === 'rain' ? 'bg-blue-100 border-blue-600 font-bold' : 'bg-slate-50'}`}
+                    >
+                      <span className="text-lg">🌧️</span>
+                      <span>Rain</span>
+                    </button>
+                    <button
+                      onClick={() => ambientActive === "birds" ? stopAmbient() : startAmbient("birds")}
+                      className={`p-2 rounded-xl border transition-all flex flex-col items-center gap-1 text-center font-serif text-[11px] ${ambientActive === 'birds' ? 'bg-amber-100 border-amber-600 font-bold' : 'bg-slate-50'}`}
+                    >
+                      <span className="text-lg">🐦</span>
+                      <span>Birds</span>
+                    </button>
+                    <button
+                      onClick={() => ambientActive === "alpha" ? stopAmbient() : startAmbient("alpha")}
+                      className={`p-2 rounded-xl border transition-all flex flex-col items-center gap-1 text-center font-serif text-[11px] ${ambientActive === 'alpha' ? 'bg-emerald-100 border-emerald-600 font-bold' : 'bg-slate-50'}`}
+                    >
+                      <span className="text-lg">🍃</span>
+                      <span>Alpha Beats</span>
+                    </button>
+                  </div>
+
+                  {ambientActive !== "none" && (
+                    <div className="flex items-center justify-between bg-stone-950 rounded-xl p-2 text-white border border-stone-800">
+                      <span className="text-[10px] uppercase font-mono text-emerald-400 font-bold">
+                        🔊 PLAYING ({Math.floor(ambientTime / 60)}:{(ambientTime % 60).toString().padStart(2, '0')})
+                      </span>
+                      <button onClick={stopAmbient} className="text-[9px] bg-red-650 hover:bg-red-700 text-white font-bold p-1 rounded font-mono uppercase">
+                        Stop
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Mood analytics */}
+                <div className="bg-white rounded-2xl p-5 shadow-md border-2 border-[#EADFC9]/80 space-y-4">
+                  <h3 className="text-sm font-bold text-slate-700 flex items-center gap-1.5 font-serif border-b pb-2">
+                    <Icon name="sparkles" className="w-4 h-4 text-emerald-600" />
+                    Interactive Mood Statistics
+                  </h3>
+                  <div className="space-y-2.5">
+                    {MOODS_LIST.map(m => {
+                      const count = Object.values(records).filter(r => r.mood === m.name).length;
+                      const total = Object.values(records).filter(r => r.mood).length || 1;
+                      const pct = Math.round((count / total) * 100);
+
+                      return (
+                        <div key={m.name} className="flex items-center justify-between text-xs font-serif">
+                          <span className="w-20">{m.emoji} {m.name}</span>
+                          <div className="flex items-center gap-2 flex-1 ml-4">
+                            <div className="h-1.5 rounded-full bg-stone-100 flex-1 overflow-hidden border">
+                              <div className="h-full bg-emerald-600" style={{ width: `${pct}%`, transition: "width 0.3s ease" }} />
+                            </div>
+                            <span className="font-mono text-[10px] text-slate-500 w-12 text-right">{count}d ({pct}%)</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Trophy cabinet badges */}
+                <div className="bg-white rounded-2xl p-5 shadow-md border-2 border-[#EADFC9]/80 space-y-3">
+                  <h3 className="text-sm font-bold text-slate-700 flex items-center gap-1.5 font-serif border-b pb-2">
+                    <Icon name="award" className="w-4 h-4 text-amber-500" />
+                    Trophy Chest Badges
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="bg-[#FAF9F5] p-2 rounded-xl border border-[#EBE6DA] text-center">
+                      <span className="text-xl">🛡️</span>
+                      <div className="font-bold text-[9px] mt-1">Initiator</div>
+                      <div className="text-[8px] text-emerald-600 font-mono mt-0.5">UNLOCKED</div>
+                    </div>
+                    <div className={`p-2 rounded-xl border text-center ${waterCups >= 6 ? 'bg-blue-50 border-blue-200' : 'bg-stone-50/50 opacity-60'}`}>
+                      <span className="text-xl">💧</span>
+                      <div className="font-bold text-[9px] mt-1">Hydration</div>
+                      <div className="text-[8px] font-mono mt-0.5">{waterCups >= 6 ? 'UNLOCKED' : 'Drink 3L today'}</div>
+                    </div>
+                  </div>
+                </div>
+
+              </section>
+
+              {/* Center notebooks column */}
+              <section className="lg:col-span-8 space-y-6">
+                
+                {/* Navigator */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                  <div className="flex items-center gap-2">
+                    <button onClick={handlePrevDay} className="p-1 px-3 hover:bg-slate-100 transition-all font-semibold text-slate-700 flex items-center gap-1">
+                      <Icon name="chevronLeft" className="w-4 h-4" />
+                      <span className="text-xs">Yesterday</span>
+                    </button>
+                    <span className="text-slate-300">|</span>
+                    <button onClick={handleNextDay} className="p-1 px-3 hover:bg-slate-100 transition-all font-semibold text-slate-700 flex items-center gap-1">
+                      <span className="text-xs">Tomorrow</span>
+                      <Icon name="chevronRight" className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-sm bg-amber-50 text-amber-900 border border-amber-100 font-semibold py-1 px-3 rounded-full shadow-sm">
+                    <Icon name="calendar" className="w-4 h-4 text-amber-700" />
+                    <span>Selected challenge: Day {currentRecord.dayNumber} / 30</span>
+                    <span className="text-xs font-mono font-normal opacity-75">({currentRecord.date})</span>
+                  </div>
+                </div>
+
+                {/* Handwritten journal canvas */}
+                <div className="bg-[#FCF9ED] rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-[#3D3A30] relative overflow-hidden">
+                  
+                  {/* Spiral rings decor */}
+                  <div className="absolute left-[8%] right-[8%] -top-3 flex justify-between pointer-events-none z-10">
+                    {[...Array(12)].map((_, i) => (
+                      <div key={i} className="flex flex-col items-center">
+                        <div className="w-3.5 h-6 bg-gradient-to-r from-stone-400 to-stone-500 rounded-full border border-stone-600 " />
+                        <div className="w-2.5 h-2.5 bg-[#4B473C] rounded-full -mt-1" />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="absolute left-6 top-0 bottom-0 border-l border-red-300 w-px pointer-events-none" />
+                  <div className="absolute left-7 top-0 bottom-0 border-l border-red-300/45 w-px pointer-events-none" />
+
+                  <div className="pl-6 space-y-6">
+
+                    {/* Lined journal header stamps */}
+                    <div className="border-b-2 border-dotted border-amber-900/40 pb-4 flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-3">
+                        <span className="font-journal font-bold text-3xl tracking-wider text-[#1A2E40]">
+                          ✦ 30 Days Challenge ✦
+                        </span>
+                        <div className="transform -rotate-6 border-2 border-dashed border-red-500/60 text-red-500/75 rounded px-2 text-[10px] font-mono uppercase font-black tracking-widest bg-red-500/[0.03]">
+                          🎯 DISCIPLINE: {selectedDayScore}%
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end">
+                        <span className="font-journal text-2xl text-[#1E3E62] underline">
+                          Day {currentRecord.dayNumber} of 30
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mood list */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#F5EFE0]/60 p-4 rounded-xl border border-[#DCD3BE] shadow-sm">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-[#6D634C] uppercase tracking-wider block mb-1">
+                          🎭 Today's Mood:
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {MOODS_LIST.map((m) => (
+                            <button
+                              key={m.name}
+                              onClick={() => handleUpdateMood(m.name)}
+                              className={`px-2 py-1 rounded-lg text-xs font-serif font-semibold border transition-all flex items-center gap-1 ${
+                                currentRecord.mood === m.name ? `${m.color} ring-2 ring-amber-500/10` : "bg-white text-[#554E3C]"
+                              }`}
+                            >
+                              <span>{m.emoji}</span>
+                              <span className="text-[10px]">{m.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col justify-between">
+                        <div>
+                          <span className="text-[11px] font-mono font-bold text-[#6D634C] uppercase tracking-wider block mb-0.5">
+                            🎯 Focus Intention:
+                          </span>
+                          <input
+                            type="text"
+                            value={currentRecord.focusIntention || ""}
+                            onChange={(e) => handleUpdateFocusIntention(e.target.value)}
+                            placeholder="Conquer DSA, do 30m exercise, read..."
+                            className="w-full bg-transparent border-b border-[#CCC2A6] focus:border-stone-800 outline-none text-[#292524] font-serif text-sm italic placeholder:text-stone-400 py-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Today's plan editor */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between border-b border-amber-900/10 pb-1">
+                        <h3 className="font-journal text-2xl font-bold tracking-wide text-indigo-900">
+                          Today's Plan Tasks:
+                        </h3>
+                        <span className="text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-700 px-2 rounded">
+                          {currentRecord.todaysPlan.filter(t => t.completed).length} / {currentRecord.todaysPlan.length} Done
+                        </span>
+                      </div>
+
+                      <form onSubmit={handleAddTask} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newTaskInput}
+                          onChange={(e) => setNewTaskInput(e.target.value)}
+                          placeholder="🖊️ Write a new dynamic action item..."
+                          className="flex-1 bg-transparent border-b-2 border-stone-300 outline-none text-slate-800 font-serif placeholder:italic text-sm py-1"
+                        />
+                        <button type="submit" className="px-3 py-1 bg-[#2D3E50] text-amber-50 rounded text-sm font-semibold hover:bg-slate-800">
+                          <Icon name="plus" className="w-3.5 h-3.5 inline mr-1" />
+                          Add
+                        </button>
+                      </form>
+
+                      <div className="space-y-1 max-h-60 overflow-y-auto">
+                        {(currentRecord.todaysPlan || []).map((t, idx) => (
+                          <div key={t.id} className="flex items-center justify-between py-1 border-b border-dashed border-stone-200 hover:bg-[#FAF6EC] px-1 rounded">
+                            <label className="flex items-center gap-2 cursor-pointer select-none flex-1">
+                              <input type="checkbox" checked={t.completed} onChange={() => togglePlanTask(t.id)} className="sr-only" />
+                              <div className={`w-4 h-4 rounded border transition-all flex items-center justify-center ${t.completed ? 'bg-indigo-600 text-white' : 'border-stone-400'}`}>
+                                {t.completed && <Icon name="check" className="w-3 h-3 stroke-[3px]" />}
+                              </div>
+                              <span className={`text-sm font-serif ${t.completed ? 'line-through text-stone-400 italic' : 'text-slate-800'}`}>
+                                {idx + 1}. {t.name}
+                              </span>
+                            </label>
+                            <button onClick={() => handleDeleteTask(t.id)} className="text-stone-400 hover:text-red-500 p-1">
+                              <Icon name="trash" className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Health Checklist habits */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between border-b border-amber-900/10 pb-1">
+                        <h3 className="font-journal text-2xl font-bold text-[#2C6E49]">Health Habits:</h3>
+                        <span className="text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 px-2 rounded">
+                          {currentRecord.health.filter(h => h.completed).length} / {currentRecord.health.length} Done
+                        </span>
+                      </div>
+
+                      <form onSubmit={handleAddHealthHabit} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newHealthInput}
+                          onChange={(e) => setNewHealthInput(e.target.value)}
+                          placeholder="🏃 Record health habit (e.g. skin care, exercise)..."
+                          className="flex-1 bg-transparent border-b-2 border-stone-300 outline-none text-slate-800 font-serif placeholder:italic text-sm py-1"
+                        />
+                        <button type="submit" className="px-3 py-1 bg-[#2C6E49] text-amber-50 rounded text-sm font-semibold hover:bg-[#1a442a]">
+                          Add
+                        </button>
+                      </form>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                        {currentRecord.health.map(h => (
+                          <div key={h.id} className="flex items-center justify-between py-1 border-b border-[#EBE6D6] hover:bg-[#FAF6EC] px-1 rounded">
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => markHabitCompleted("health", h.id)} className={`w-4 h-4 rounded-full border flex items-center justify-center ${h.completed ? 'bg-[#2C6E49] border-green-800 text-white' : 'border-stone-400'}`}>
+                                {h.completed && <Icon name="check" className="w-3 h-3 stroke-[3px]" />}
+                              </button>
+                              <span className={`text-[12px] font-serif ${h.completed ? 'line-through text-stone-400 italic' : 'text-slate-800'}`}>• {h.label}</span>
+                            </div>
+                            <button onClick={() => handleDeleteHealthHabit(h.id)} className="text-stone-400 hover:text-red-500">
+                              <Icon name="trash" className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Digital detox checker */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between border-b border-amber-900/10 pb-1">
+                        <h3 className="font-journal text-2xl font-bold text-[#7A3E1B]">Digital Detox Tracker:</h3>
+                        <span className="text-[11px] font-mono font-semibold bg-stone-50 text-stone-700 px-2 rounded">
+                          {currentRecord.digitalDetox.filter(d => d.completed).length} / {currentRecord.digitalDetox.length} Completed
+                        </span>
+                      </div>
+
+                      <form onSubmit={handleAddDetoxHabit} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newDetoxInput}
+                          onChange={(e) => setNewDetoxInput(e.target.value)}
+                          placeholder="📵 Type screen-free habits or scroll limits..."
+                          className="flex-1 bg-transparent border-b-2 border-stone-300 outline-none text-slate-800 font-serif placeholder:italic text-sm py-1"
+                        />
+                        <button type="submit" className="px-3 py-1 bg-[#7A3E1B] text-amber-50 rounded text-sm font-semibold hover:bg-amber-900">
+                          Add
+                        </button>
+                      </form>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                        {currentRecord.digitalDetox.map(d => (
+                          <div key={d.id} className="flex items-center justify-between py-1 border-b border-[#EBE6D6] hover:bg-[#FAF6EC] px-1 rounded">
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => markHabitCompleted("digitalDetox", d.id)} className={`w-4 h-4 rounded border flex items-center justify-center ${d.completed ? 'bg-[#7A3E1B] text-white' : 'border-stone-400'}`}>
+                                {d.completed && <Icon name="check" className="w-3 h-3 stroke-[3px]" />}
+                              </button>
+                              <span className={`text-[12px] font-serif ${d.completed ? 'line-through text-stone-400 italic' : 'text-slate-800'}`}>• {d.label}</span>
+                            </div>
+                            <button onClick={() => handleDeleteDetoxHabit(d.id)} className="text-stone-400 hover:text-red-500">
+                              <Icon name="trash" className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Night routine config */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between border-b border-amber-900/10 pb-1">
+                        <h3 className="font-journal text-2xl font-bold text-sky-900">Sleep & Night Routine:</h3>
+                        <span className="text-[11px] font-mono font-semibold bg-sky-50 text-sky-800 px-2 rounded">
+                          {currentRecord.nightRoutine.filter(n => n.completed).length} / {currentRecord.nightRoutine.length} Done
+                        </span>
+                      </div>
+
+                      <form onSubmit={handleAddNightHabit} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newNightInput}
+                          onChange={(e) => setNewNightInput(e.target.value)}
+                          placeholder="🌙 Sleep routine parameters..."
+                          className="flex-1 bg-transparent border-b-2 border-stone-300 outline-none text-slate-800 font-serif placeholder:italic text-sm py-1"
+                        />
+                        <button type="submit" className="px-3 py-1 bg-sky-800 text-amber-50 rounded text-sm font-semibold hover:bg-sky-950">Add</button>
+                      </form>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                        {currentRecord.nightRoutine.map(n => (
+                          <div key={n.id} className="flex items-center justify-between py-1 border-b border-[#EBE6D6] hover:bg-[#FAF6EC] px-1 rounded">
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => markHabitCompleted("nightRoutine", n.id)} className={`w-4 h-4 rounded border flex items-center justify-center ${n.completed ? 'bg-sky-750 text-white' : 'border-stone-400'}`}>
+                                {n.completed && <Icon name="check" className="w-3 h-3 stroke-[3px]" />}
+                              </button>
+                              <span className={`text-[12px] font-serif ${n.completed ? 'line-through text-stone-400 italic' : 'text-slate-800'}`}>• {n.label}</span>
+                            </div>
+                            <button onClick={() => handleDeleteNightHabit(n.id)} className="text-stone-400 hover:text-red-500">
+                              <Icon name="trash" className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Remarks notes */}
+                    <div className="space-y-2 pt-4">
+                      <h3 className="font-journal text-2xl font-bold text-slate-800 border-b border-amber-900/10 pb-1">
+                        ✏️ Daily Journal remarks:
+                      </h3>
+                      <textarea
+                        value={currentRecord.remark}
+                        onChange={(e) => handleUpdateRemark(e.target.value)}
+                        placeholder="Today was solid! Finished DSA practice revision topics, but still feeling slightly tired. Keep writing..."
+                        rows={3}
+                        className="w-full bg-transparent border-2 border-stone-300 border-dashed rounded-xl p-3 outline-none font-journal text-lg text-[#1E3E62] leading-relaxed placeholder:italic"
+                      />
+                      <div className="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
+                        <span className="text-[10px] text-stone-500 font-mono">💾 Autosave enabled • remarks count: {currentRecord.remark.length} characters</span>
+                        <button
+                          onClick={handleForceSave}
+                          className="bg-slate-900 border-b-2 border-black/30 text-white py-2 px-4 rounded-xl text-xs font-bold font-serif hover:bg-slate-950 flex items-center gap-1.5"
+                        >
+                          {isSavingRecord ? (
+                            <span className="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <Icon name="checkCircle" className="w-3.5 h-3.5" />
+                          )}
+                          <span>Save Daily Journal Entry</span>
+                        </button>
+                      </div>
+
+                      {showSavedToast && (
+                        <div className="bg-emerald-950 text-emerald-200 text-xs font-mono p-3 rounded-lg flex items-center gap-2 border border-emerald-800 mt-2">
+                          <Icon name="sparkles" className="w-4 h-4 text-amber-400 animate-pulse" />
+                          <span>Saved successfully! All configured modifications have been securely stored in database.</span>
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+                </div>
+
+                {/* PC Grid view */}
+                {!isMobile && render30DayGrid()}
+
+              </section>
+            </main>
+
+            {/* Streak metrics section */}
+            <section className="max-w-7xl mx-auto px-4 mt-8">
+              <div className="bg-white rounded-2xl p-6 shadow-md border-2 border-[#EADFC9]/80 relative overflow-hidden">
+                <div className="absolute right-0 top-0 opacity-10 pointer-events-none transform translate-x-4 -translate-y-4">
+                  <Icon name="flame" className="w-48 h-48 text-rose-500" fill={true} />
+                </div>
+
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-stone-100">
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800 font-serif flex items-center gap-2">
+                      <Icon name="flame" className="w-6 h-6 text-amber-600 animate-pulse" fill={true} />
+                      Daily Streak Tracker
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Maintain healthy habits streak score to unlock milestones!</p>
+                  </div>
+                  <span className="text-xs bg-rose-50 text-rose-600 font-semibold px-2.5 py-1 rounded-full border border-rose-100">
+                    ACTIVE CONSISTENCY SCORE
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                  <div className="flex items-center gap-4 bg-rose-50/50 p-4 rounded-xl border border-rose-100">
+                    <div className="relative flex items-center justify-center bg-rose-50 rounded-full w-14 h-14 border-2 border-orange-200">
+                      <Icon name="flame" className="w-8 h-8 text-orange-500 animate-pulse" fill={true} />
+                    </div>
+                    <div>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-4xl font-extrabold font-mono text-slate-900">{statistics.currentStreak}</span>
+                        <span className="text-sm font-semibold text-slate-500">days</span>
+                      </div>
+                      <p className="text-xs text-slate-600">Active running daily streak</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-[#FAF9F5] p-3 rounded-xl border border-[#EBE6DA]">
+                      <div className="text-xs text-slate-500">Longest Streak</div>
+                      <div className="text-base font-bold text-slate-800 font-mono mt-1">🔥 {statistics.longestStreak} Days</div>
+                    </div>
+                    <div className="bg-[#FAF9F5] p-3 rounded-xl border border-[#EBE6DA]">
+                      <div className="text-xs text-slate-500">Mastered Days</div>
+                      <div className="text-base font-bold text-slate-800 font-mono mt-1">🏆 {statistics.totalCompletedDays} / 30</div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-100 text-xs text-amber-800 leading-relaxed italic h-full flex items-center">
+                    📖 <strong>Maintain a 65%+ parameters completion score</strong> daily to earn the perfect consistent stars & badges!
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Footer */}
+            <footer className="max-w-7xl mx-auto px-4 mt-16 pt-8 border-t border-slate-200/80 text-center text-slate-500">
+              <p className="text-xs">
+                <strong>DayCraft Challenge Journal</strong> — Standalone unified package. Secure localStorage persistence active.
+              </p>
+              <p className="text-[10px] mt-1 text-slate-400">obsession &gt; Discipline &gt; Motivation. Continue tracking daily.</p>
+            </footer>
+
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
